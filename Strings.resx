@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="AppTitle" xml:space="preserve">
+    <value>Wavemaster</value>
+  </data>
+  <data name="ModeNormal" xml:space="preserve">
+    <value>Normal Mode</value>
+  </data>
+  <data name="ModeAdvanced" xml:space="preserve">
+    <value>Advanced Mode (Edit)</value>
+  </data>
+  <data name="AudioFormatLabel" xml:space="preserve">
+    <value>Audio Format</value>
+  </data>
+  <data name="StartAudioRecord" xml:space="preserve">
+    <value>Start Audio Recording</value>
+  </data>
+  <data name="StopAudioRecord" xml:space="preserve">
+    <value>Stop Audio Recording</value>
+  </data>
+  <data name="StartVideoRecord" xml:space="preserve">
+    <value>Start Video Capture (MP4)</value>
+  </data>
+  <data name="StopVideoRecord" xml:space="preserve">
+    <value>Stop Video Capture (MP4)</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Status: Ready</value>
+  </data>
+  <data name="BtnImport" xml:space="preserve">
+    <value>Import File</value>
+  </data>
+  <data name="BtnPlay" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="BtnPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="BtnCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="BtnExport" xml:space="preserve">
+    <value>Export</value>
+  </data>
+</root>
