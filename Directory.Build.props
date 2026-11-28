@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
-    <Company>Wavemaster Project</Company>
+    <Company>maker-devteam</Company>
     <Product>Wavemaster</Product>
-    <Copyright>Copyright © 2026 Wavemaster Project</Copyright>
+    <Copyright>Copyright © 2026 maker-devteam</Copyright>
     <Version>1.0.0</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
