@@ -3,14 +3,14 @@ name: Build, Package and Release Wavemaster
 on:
   push:
     tags:
-      - 'v*'  # 「v1.0.0」などのタグをつけてプッシュしたときに自動実行
+      - 'v*'
 
 jobs:
   build-and-release:
     runs-on: windows-latest
 
     permissions:
-      contents: write  # GitHub Releasesへの書き込み権限
+      contents: write
 
     steps:
     - name: Checkout Code
@@ -21,18 +21,19 @@ jobs:
       with:
         dotnet-version: '8.0.x'
 
+    # --- 1. 依存関係の復元 (.slnではなく.csprojを直接指定) ---
     - name: Restore Dependencies
-      run: dotnet restore Wavemaster.sln
+      run: dotnet restore Wavemaster.csproj
 
-    # --- 1. x64版のビルド ---
+    # --- 2. x64版のビルド ---
     - name: Build Release (x64)
-      run: dotnet publish Wavemaster.sln --configuration Release -r win-x64 --self-contained true -p:PublishSingleFile=true --output "publish_output_x64"
+      run: dotnet publish Wavemaster.csproj --configuration Release -r win-x64 --self-contained true -p:PublishSingleFile=true --output "publish_output_x64"
 
-    # --- 2. ARM64版のビルド ---
+    # --- 3. ARM64版のビルド ---
     - name: Build Release (ARM64)
-      run: dotnet publish Wavemaster.sln --configuration Release -r win-arm64 --self-contained true -p:PublishSingleFile=true --output "publish_output_arm64"
+      run: dotnet publish Wavemaster.csproj --configuration Release -r win-arm64 --self-contained true -p:PublishSingleFile=true --output "publish_output_arm64"
 
-    # --- 3. FFmpegのダウンロードと各フォルダへの同梱 ---
+    # --- 4. FFmpegのダウンロードと各フォルダへの同梱 ---
     - name: Download FFmpeg and Add to Outputs
       shell: pwsh
       run: |
@@ -40,34 +41,33 @@ jobs:
         Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_temp"
         $ffmpegBin = Get-ChildItem -Path "ffmpeg_temp" -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
         
-        # x64とARM64それぞれのフォルダにffmpeg.exeをコピー
         Copy-Item $ffmpegBin.FullName -Destination "publish_output_x64\ffmpeg.exe"
         Copy-Item $ffmpegBin.FullName -Destination "publish_output_arm64\ffmpeg.exe"
 
-    # --- 4. それぞれのZIP（ポータブル版）を作成 ---
+    # --- 5. それぞれのZIP（ポータブル版）を作成 ---
     - name: Create Portable ZIPs
       shell: pwsh
       run: |
         Compress-Archive -Path "publish_output_x64\*" -DestinationPath "Wavemaster-Portable-x64.zip" -Force
-        Compress-Archive -Path "publish_output_arm64\*" -DestinationPath "Wavemaster-Portable-ARM64.zip" -Force
+        Compress-Archive -Path "publish_output_ARM64\*" -DestinationPath "Wavemaster-Portable-ARM64.zip" -Force
 
-    # --- 5. Inno Setupのインストール ---
+    # --- 6. Inno Setupのインストール ---
     - name: Install Inno Setup
       run: choco install innosetup -y
 
-    # --- 6. x64用インストーラーの作成 ---
+    # --- 7. x64用インストーラーの作成 ---
     - name: Create x64 Installer
       shell: cmd
       run: |
         iscc /DMySourcePath="publish_output_x64" /DMyAppArch="x64" installer_script.iss
 
-    # --- 7. ARM64用インストーラーの作成 ---
+    # --- 8. ARM64用インストーラーの作成 ---
     - name: Create ARM64 Installer
       shell: cmd
       run: |
         iscc /DMySourcePath="publish_output_arm64" /DMyAppArch="ARM64" installer_script.iss
 
-    # --- 8. GitHub Releasesへまとめて公開 ---
+    # --- 9. GitHub Releasesへまとめて公開 ---
     - name: Publish to GitHub Releases
       uses: softprops/action-gh-release@v2
       with:
