@@ -2,11 +2,11 @@
 AppName=Wavemaster
 AppVersion=1.0.0
 AppPublisher=Wavemaster Project
-AppPublisherURL=https://github.com/username/Wavemaster
+AppPublisherURL=https://github.com/
 DefaultDirName={autopf}\Wavemaster
 DefaultGroupName=Wavemaster
 AllowNoIcons=yes
-OutputDir=..\Publish\Installer
+OutputDir=Publish\Installer
 OutputBaseFilename=Wavemaster_Setup_v1.0.0
 Compression=lzma
 SolidCompression=yes
@@ -17,8 +17,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 
 [Files]
-Source: "..\Wavemaster\bin\Release\net8.0-windows\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\ffmpeg.exe"; DestDir: "{app}"; Flags: ignoreversion
+; ビルドされたアプリのファイル一式をすべてインストール先にコピー
+Source: "publish_output\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\Wavemaster"; Filename: "{app}\Wavemaster.exe"
