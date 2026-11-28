@@ -1,0 +1,115 @@
+<Window x:Class="Wavemaster.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Wavemaster" Height="650" Width="1000"
+        WindowStartupLocation="CenterScreen"
+        Background="#F8FAFC">
+    
+    <Window.Resources>
+        <!-- 明るいモダンなデザイン用カラー・スタイル定義 -->
+        <SolidColorBrush x:Key="PrimaryBrush" Color="#2563EB"/>
+        <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#1D4ED8"/>
+        <SolidColorBrush x:Key="BackgroundLightBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1E293B"/>
+        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#64748B"/>
+
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource PrimaryBrush}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ヘッダーエリア：タイトル ＆ モード切替タブ -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="Wavemaster" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="BtnNormalMode" Content="通常モード" Click="BtnNormalMode_Click" Margin="0,0,8,0" Background="{StaticResource PrimaryBrush}"/>
+                <Button x:Name="BtnAdvancedMode" Content="高度モード (編集)" Click="BtnAdvancedMode_Click" Background="{StaticResource TextSecondaryBrush}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- メインコンテンツエリア（モードによって切り替え） -->
+        <Border Grid.Row="1" Background="{StaticResource BackgroundLightBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+            <Grid>
+                <!-- ================= 通常モードパネル ================= -->
+                <StackPanel x:Name="PanelNormalMode" Visibility="Visible" VerticalAlignment="Center" HorizontalAlignment="Center" Width="400">
+                    <TextBlock Text="クイックレコーダー" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,24"/>
+
+                    <!-- 音声フォーマット選択 -->
+                    <TextBlock Text="音声フォーマット" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="CbAudioFormat" Height="32" Margin="0,0,0,16">
+                        <ComboBoxItem Content="FLAC (高音質ロスレス)" IsSelected="True"/>
+                        <ComboBoxItem Content="WAV (非圧縮リニア)" />
+                        <ComboBoxItem Content="MP3 (標準圧縮)" />
+                    </ComboBox>
+
+                    <!-- 録音・キャプチャボタン群 -->
+                    <Button x:Name="BtnToggleAudioRecord" Content="マイク・内部音声 録音開始" Click="BtnToggleAudioRecord_Click" Margin="0,0,0,12" Height="40"/>
+                    <Button x:Name="BtnToggleVideoRecord" Content="画面動画キャプチャ (MP4) 開始" Click="BtnToggleVideoRecord_Click" Background="#0EA5E9" Margin="0,0,0,12" Height="40"/>
+                    
+                    <TextBlock x:Name="TxtStatus" Text="ステータス: 待機中" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                </StackPanel>
+
+                <!-- ================= 高度モードパネル (Audacityライク) ================= -->
+                <Grid x:Name="PanelAdvancedMode" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 編集ツールバー -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                        <Button Content="ファイルインポート" Click="BtnImport_Click" Margin="0,0,8,0"/>
+                        <Button Content="再生" Click="BtnPlay_Click" Margin="0,0,8,0" Background="#10B981"/>
+                        <Button Content="一時停止" Click="BtnPause_Click" Margin="0,0,8,0" Background="#F59E0B"/>
+                        <Button Content="カット(切り取り)" Click="BtnCut_Click" Margin="0,0,8,0" Background="#EF4444"/>
+                        <Button Content="エクスポート" Click="BtnExport_Click" Background="#8B5CF6"/>
+                    </StackPanel>
+
+                    <!-- 波形表示エリア (シミュレーション用キャンバス) -->
+                    <Border Grid.Row="1" Background="#0F172A" CornerRadius="6" ClipToBounds="True">
+                        <Canvas x:Name="WaveformCanvas" MouseLeftButtonDown="WaveformCanvas_MouseLeftButtonDown">
+                            <!-- 波形や選択範囲を描画する領域 -->
+                            <TextBlock Text="[ 波形プレビュー領域：ここにインポートされた音声の波形が表示されます ]" Foreground="#94A3B8" Canvas.Left="20" Canvas.Top="150"/>
+                        </Canvas>
+                    </Border>
+
+                    <!-- ステータスバー -->
+                    <StatusBar Grid.Row="2" Background="Transparent" Margin="0,8,0,0">
+                        <StatusBarItem Content="高度編集モード - 準備完了"/>
+                    </StatusBar>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
