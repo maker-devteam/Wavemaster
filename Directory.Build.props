@@ -11,6 +11,7 @@
     <Description>Audio and video recording and editing desktop application.</Description>
     <RepositoryUrl>https://github.com/username/Wavemaster</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+<ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <PropertyGroup>
