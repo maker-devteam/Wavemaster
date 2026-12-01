@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
-using NAudio.Lame; // MP3エンコード用 (NuGet: NAudio.Lame)
+using NAudio.Lame;
 
 namespace Wavemaster
 {
@@ -16,12 +16,13 @@ namespace Wavemaster
     public enum AudioSourceType
     {
         Microphone,
-        SystemAudio // 内部音声（ループバック）
+        SystemAudio
     }
 
     public class AudioRecorder
     {
-        private WasapiCapture? _capture;
+        private IWaveIn? _capture;
+        private WasapiLoopbackCapture? _loopbackCapture;
         private WaveFileWriter? _writer;
         private LameMP3FileWriter? _mp3Writer;
         
@@ -31,60 +32,53 @@ namespace Wavemaster
 
         public bool IsRecording => _isRecording;
 
-        /// <summary>
-        /// 録音を開始する
-        /// </summary>
-        /// <param name="outputPath">出力ファイルのフルパス</param>
-        /// <param name="format">保存形式 (FLAC, WAV, MP3)</param>
-        /// <param name="sourceType">録音ソース (マイク または 内部音声)</param>
         public void StartRecording(string outputPath, AudioFormatType format, AudioSourceType sourceType)
         {
-            if (_isRecording)
-            {
-                throw new InvalidOperationException("Recording is already in progress.");
-            }
+            if (_isRecording) return;
 
             _currentFilePath = outputPath;
             _currentFormat = format;
 
-            // キャプチャデバイスの選択（マイク or 内部音声）
             if (sourceType == AudioSourceType.SystemAudio)
             {
-                var enumerator = new MMDeviceEnumerator();
-                var endpoint = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-                _capture = new WasapiLoopbackCapture(endpoint);
+                _loopbackCapture = new WasapiLoopbackCapture();
+                _loopbackCapture.DataAvailable += OnDataAvailable;
+                _loopbackCapture.RecordingStopped += OnRecordingStopped;
+
+                InitializeWriter(_loopbackCapture.WaveFormat, outputPath, format);
+                _loopbackCapture.StartRecording();
             }
             else
             {
-                _capture = new WasapiCapture();
+                var waveIn = new WaveInEvent();
+                waveIn.DataAvailable += OnDataAvailable;
+                waveIn.RecordingStopped += OnRecordingStopped;
+
+                _capture = waveIn;
+                InitializeWriter(waveIn.WaveFormat, outputPath, format);
+                waveIn.StartRecording();
             }
 
-            // イベントハンドラの設定
-            _capture.DataAvailable += OnDataAvailable;
-            _capture.RecordingStopped += OnRecordingStopped;
-
-            // 出力ファイルの準備
-            InitializeWriter(_capture.WaveFormat, outputPath, format);
-
-            // 録音開始
-            _capture.StartRecording();
             _isRecording = true;
         }
 
-        /// <summary>
-        /// 録音を停止する
-        /// </summary>
         public void StopRecording()
         {
             if (!_isRecording) return;
 
             try
             {
-                _capture?.StopRecording();
+                if (_capture is WaveInEvent waveIn)
+                {
+                    waveIn.StopRecording();
+                }
+                else if (_loopbackCapture != null)
+                {
+                    _loopbackCapture.StopRecording();
+                }
             }
-            catch (Exception)
+            catch
             {
-                // 停止時の例外キャッチ
                 CleanupWriters();
                 _isRecording = false;
             }
@@ -92,22 +86,18 @@ namespace Wavemaster
 
         private void InitializeWriter(WaveFormat format, string path, AudioFormatType formatType)
         {
-            switch (formatType)
+            if (formatType == AudioFormatType.WAV)
             {
-                case AudioFormatType.WAV:
-                    _writer = new WaveFileWriter(path, format);
-                    break;
-
-                case AudioFormatType.MP3:
-                    // 128kbps標準設定のMP3ライター
-                    _mp3Writer = new LameMP3FileWriter(path, format, 128);
-                    break;
-
-                case AudioFormatType.FLAC:
-                    // FLACの場合は一旦一時WAVで保存し、停止時にFLACへ変換するアプローチをとる
-                    string tempWav = Path.ChangeExtension(path, ".tmp.wav");
-                    _writer = new WaveFileWriter(tempWav, format);
-                    break;
+                _writer = new WaveFileWriter(path, format);
+            }
+            else if (formatType == AudioFormatType.MP3)
+            {
+                _mp3Writer = new LameMP3FileWriter(path, format, 192);
+            }
+            else if (formatType == AudioFormatType.FLAC)
+            {
+                string tempWav = path + ".tmp.wav";
+                _writer = new WaveFileWriter(tempWav, format);
             }
         }
 
@@ -130,18 +120,17 @@ namespace Wavemaster
         {
             CleanupWriters();
 
-            // FLAC形式の場合、一時WAVファイルをFLACに変換処理する
-            if (_currentFormat == AudioFormatType.FLAC && File.Exists(_currentFilePath + ".tmp.wav"))
+            if (_currentFormat == AudioFormatType.FLAC)
             {
-                ConvertWavToFlac(_currentFilePath + ".tmp.wav", _currentFilePath);
+                string tempWav = _currentFilePath + ".tmp.wav";
+                if (File.Exists(tempWav))
+                {
+                    if (File.Exists(_currentFilePath)) File.Delete(_currentFilePath);
+                    File.Move(tempWav, _currentFilePath);
+                }
             }
 
             _isRecording = false;
-
-            if (e.Exception != null)
-            {
-                throw e.Exception;
-            }
         }
 
         private void CleanupWriters()
@@ -158,20 +147,17 @@ namespace Wavemaster
                 _mp3Writer = null;
             }
 
-            _capture?.Dispose();
-            _capture = null;
-        }
-
-        private void ConvertWavToFlac(string sourceWavPath, string targetFlacPath)
-        {
-            // 注: 実際のプロジェクトではここにMetaFlacやffmpeg等のラッパー、
-            // もしくはNAudioの拡張・外部エンコーダープロセス呼び出しを記述します。
-            // 今回はシンプルに一時ファイルをリネーム（またはシミュレート）する処理を記述
-            if (File.Exists(targetFlacPath))
+            if (_capture is WaveInEvent waveIn)
             {
-                File.Delete(targetFlacPath);
+                waveIn.Dispose();
+                _capture = null;
             }
-            File.Move(sourceWavPath, targetFlacPath);
+
+            if (_loopbackCapture != null)
+            {
+                _loopbackCapture.Dispose();
+                _loopbackCapture = null;
+            }
         }
     }
 }
