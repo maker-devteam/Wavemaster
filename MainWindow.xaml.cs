@@ -139,7 +139,7 @@ namespace Wavemaster
                 BtnToggleVideoRecord.Content = "画面動画キャプチャ (MP4) 開始";
                 // 修正：引数を直にSolidColorBrushにするよう修正
                 BtnToggleVideoRecord.Background = new SolidColorBrush(Color.FromRgb(14, 165, 233));
-                TxtStatus.Test = "ステータス: 動画を保存しました"; // （誤字修正も含む）
+                TxtStatus.Text = "ステータス: 動画を保存しました"; // （誤字修正も含む）
             }
         }
 
