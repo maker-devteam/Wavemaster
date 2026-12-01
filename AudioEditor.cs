@@ -90,16 +90,16 @@ namespace Wavemaster
 
             if (ext.Contains("wav"))
             {
-                WaveFileWriter.CreateWaveFile16(_audioFileReader, outputPath);
+                // 正しい引数の順序: (string filename, IWaveProvider source)
+                WaveFileWriter.CreateWaveFile16(outputPath, _audioFileReader);
             }
             else
             {
                 string tempWav = Path.GetTempFileName() + ".wav";
-                WaveFileWriter.CreateWaveFile16(_audioFileReader, tempWav);
+                WaveFileWriter.CreateWaveFile16(tempWav, _audioFileReader);
                 
                 if (ext.Contains("mp3"))
                 {
-                    // LameMP3FileWriterの正しいシグネチャ: (string outputFileName, WaveFormat format, int bitRate)
                     using (var reader = new WaveFileReader(tempWav))
                     using (var writer = new LameMP3FileWriter(outputPath, reader.WaveFormat, 192))
                     {
