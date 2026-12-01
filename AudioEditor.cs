@@ -99,7 +99,7 @@ namespace Wavemaster
                 
                 if (ext.Contains("mp3"))
                 {
-                    // 正しいNAudio.Lameのオーバーロード (出力パス, 波形フォーマット, ビットレート)
+                    // LameMP3FileWriterの正しいシグネチャ: (string outputFileName, WaveFormat format, int bitRate)
                     using (var reader = new WaveFileReader(tempWav))
                     using (var writer = new LameMP3FileWriter(outputPath, reader.WaveFormat, 192))
                     {
