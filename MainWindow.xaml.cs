@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Wavemaster
 {
@@ -10,10 +11,28 @@ namespace Wavemaster
     {
         private bool isAudioRecording = false;
         private bool isVideoRecording = false;
+        private AudioRecorder audioRecorder = new AudioRecorder();
+        
+        // 録音時間計測用タイマー
+        private DispatcherTimer recordingTimer;
+        private int recordingSeconds = 0;
 
         public MainWindow()
         {
             InitializeComponent();
+
+            // タイマーの初期化
+            recordingTimer = new DispatcherTimer();
+            recordingTimer.Interval = TimeSpan.FromSeconds(1);
+            recordingTimer.Tick += RecordingTimer_Tick;
+        }
+
+        private void RecordingTimer_Tick(object? sender, EventArgs e)
+        {
+            recordingSeconds++;
+            int minutes = recordingSeconds / 60;
+            int seconds = recordingSeconds % 60;
+            TxtStatus.Text = $"ステータス: 録音中... ({minutes:D2}:{seconds:D2})";
         }
 
         // 通常モードへの切り替え
@@ -34,22 +53,74 @@ namespace Wavemaster
             BtnNormalMode.Background = (Brush)FindResource("TextSecondaryBrush");
         }
 
-        // 通常モード：音声録音トグル
+        // 通常モード：音声録音トグル (ファイル選択 ＆ タイマー付き)
         private void BtnToggleAudioRecord_Click(object sender, RoutedEventArgs e)
         {
             isAudioRecording = !isAudioRecording;
             if (isAudioRecording)
             {
-                var selectedFormat = ((ComboBoxItem)CbAudioFormat.SelectedItem).Content.ToString();
-                BtnToggleAudioRecord.Content = "音声 録音停止";
-                BtnToggleAudioRecord.Background = new SolidColorBrush(Color.FromRgb(239, 68, 68)); // 赤色
-                TxtStatus.Text = $"ステータス: 音声録音中 ({selectedFormat})";
+                Microsoft.Win32.SaveFileDialog saveDlg = new Microsoft.Win32.SaveFileDialog();
+                var selectedFormatItem = (ComboBoxItem)CbAudioFormat.SelectedItem;
+                string formatName = selectedFormatItem.Content.ToString() ?? "WAV";
+                
+                if (formatName.Contains("FLAC"))
+                {
+                    saveDlg.Filter = "FLACファイル (*.flac)|*.flac";
+                    saveDlg.DefaultExt = ".flac";
+                    saveDlg.FileName = "recording.flac";
+                }
+                else if (formatName.Contains("MP3"))
+                {
+                    saveDlg.Filter = "MP3ファイル (*.mp3)|*.mp3";
+                    saveDlg.DefaultExt = ".mp3";
+                    saveDlg.FileName = "recording.mp3";
+                }
+                else
+                {
+                    saveDlg.Filter = "WAVファイル (*.wav)|*.wav";
+                    saveDlg.DefaultExt = ".wav";
+                    saveDlg.FileName = "recording.wav";
+                }
+
+                if (saveDlg.ShowDialog() == true)
+                {
+                    string outputPath = saveDlg.FileName;
+                    AudioFormatType format = AudioFormatType.WAV;
+                    if (formatName.Contains("FLAC")) format = AudioFormatType.FLAC;
+                    else if (formatName.Contains("MP3")) format = AudioFormatType.MP3;
+
+                    try
+                    {
+                        audioRecorder.StartRecording(outputPath, format, AudioSourceType.Microphone);
+
+                        BtnToggleAudioRecord.Content = "音声 録音停止";
+                        BtnToggleAudioRecord.Background = new SolidColorBrush(Color.FromRgb(239, 68, 68)); // 赤色
+                        
+                        // タイマーリセット＆スタート
+                        recordingSeconds = 0;
+                        recordingTimer.Start();
+                    }
+                    catch (Exception ex)
+                    {
+                        isAudioRecording = false;
+                        MessageBox.Show($"録音を開始できませんでした: {ex.Message}", "エラー", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                }
+                else
+                {
+                    isAudioRecording = false;
+                }
             }
             else
             {
+                recordingTimer.Stop();
+                audioRecorder.StopRecording();
+
                 BtnToggleAudioRecord.Content = "マイク・内部音声 録音開始";
                 BtnToggleAudioRecord.Background = (Brush)FindResource("PrimaryBrush");
-                TxtStatus.Text = "ステータス: 録音を保存しました";
+                TxtStatus.Text = "ステータス: 録音を保存しました！";
+
+                MessageBox.Show("音声ファイルの保存が完了しました。", "Wavemaster", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 
@@ -66,7 +137,7 @@ namespace Wavemaster
             else
             {
                 BtnToggleVideoRecord.Content = "画面動画キャプチャ (MP4) 開始";
-                BtnToggleVideoRecord.Background = new SolidColorBrush(Color.FromRgb(14, 165, 233));
+                BtnToggleVideoRecord.Background = (Brush)FindResource("Property", "14, 165, 233") ?? new SolidColorBrush(Color.FromRgb(14, 165, 233));
                 TxtStatus.Text = "ステータス: 動画を保存しました";
             }
         }
@@ -82,40 +153,20 @@ namespace Wavemaster
             }
         }
 
-        // 高度モード：再生
-        private void BtnPlay_Click(object sender, RoutedEventArgs e)
-        {
-            // 音声再生ロジックの呼び出しプレースホルダー
-        }
-
-        // 高度モード：一時停止
-        private void BtnPause_Click(object sender, RoutedEventArgs e)
-        {
-            // 音声一時停止ロジックの呼び出しプレースホルダー
-        }
-
-        // 高度モード：カット
+        private void BtnPlay_Click(object sender, RoutedEventArgs e) { }
+        private void BtnPause_Click(object sender, RoutedEventArgs e) { }
         private void BtnCut_Click(object sender, RoutedEventArgs e)
         {
             MessageBox.Show("選択範囲をカットしました。", "Wavemaster", MessageBoxButton.OK, MessageBoxImage.Information);
         }
-
-        // 高度モード：エクスポート
         private void BtnExport_Click(object sender, RoutedEventArgs e)
         {
             Microsoft.Win32.SaveFileDialog dlg = new Microsoft.Win32.SaveFileDialog();
-            dlg.Filter = "FLACファイル (*.flac)|*.flac|WAVファイル (*.wav)|*.wav|MP3ファイル (*.mp3)|*.mp3";
             if (dlg.ShowDialog() == true)
             {
-                MessageBox.Show($"ファイルを書き出しました:\n{dlg.FileName}", "Wavemaster", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"書き出しました:\n{dlg.FileName}", "Wavemaster", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
-
-        // 波形キャンバス操作
-        private void WaveformCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            Point position = e.GetPosition(WaveformCanvas);
-            // 波形のシーク位置変更や選択範囲指定処理
-        }
+        private void WaveformCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) { }
     }
 }
