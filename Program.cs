@@ -6,35 +6,14 @@ using System.Windows;
 
 namespace Wavemaster
 {
-    public static class Program
+    // Program.cs 自体は Main を持たず、App.xaml (App.xaml.cs) が起動を担当します
+    public class ProgramStartup
     {
-        [STAThread]
-        public static void Main(string[] args)
-        {
-            try
-            {
-                Task.Run(async () => await CheckAndDownloadFFmpegAsync()).GetAwaiter().GetResult();
-
-                Application app = new Application();
-                MainWindow mainWindow = new MainWindow();
-                app.Run(mainWindow);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    $"An unexpected error occurred in Wavemaster:\n{ex.Message}",
-                    "Wavemaster - Fatal Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
-        }
-
-        private static async Task CheckAndDownloadFFmpegAsync()
+        public static async Task CheckAndDownloadFFmpegAsync()
         {
             string ffmpegPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ffmpeg.exe");
             if (File.Exists(ffmpegPath)) return;
 
-            // プレースホルダー（必要に応じて実際のURLに書き換えてください）
             string ffmpegDownloadUrl = "https://example.com/ffmpeg.exe";
 
             try
@@ -56,7 +35,7 @@ namespace Wavemaster
             }
             catch
             {
-                // ダウンロード失敗時はスルーして起動継続
+                // ダウンロード失敗時はそのまま起動
             }
         }
     }
